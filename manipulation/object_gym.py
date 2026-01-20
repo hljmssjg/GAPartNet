@@ -60,6 +60,10 @@ class ObjectGym():
         ):
         self.cfgs = cfgs
         self.debug = cfgs["debug"]
+        self.hand_traj = []
+        self.hand_traj_cam = []
+        self._log_hand_pose = False
+        self._hand_cam_indices = (0, 0)
         self.use_cam = cfgs["cam"]["use_cam"]
         self.steps = cfgs["steps"]
         
@@ -71,6 +75,7 @@ class ObjectGym():
         self.env_upper = gymapi.Vec3(self.spacing, self.spacing, self.spacing)
         print("Creating %d environments" % self.num_envs)
         
+        self.cam_views = []
         if self.use_cam:
             self.cam_w = cfgs["cam"]["cam_w"]
             self.cam_h = cfgs["cam"]["cam_h"]
@@ -643,6 +648,7 @@ class ObjectGym():
                 self.seg_tensors.append([])
                 self.cam_vinvs.append([])
                 self.cam_projs.append([])
+                self.cam_views.append([])
                 for i in range(self.num_cam_per_env):
                     cam_handle = self.gym.create_camera_sensor(env, cam_props)
                     self.gym.set_camera_location(cam_handle, env, 
@@ -651,10 +657,12 @@ class ObjectGym():
                     self.cams[-1].append(cam_handle)
                 
                     proj = self.gym.get_camera_proj_matrix(self.sim, env, cam_handle)
-                    # view_matrix_inv = torch.inverse(torch.tensor(self.gym.get_camera_view_matrix(self.sim, env, cam_handle))).to(self.device)
-                    vinv = np.linalg.inv(np.matrix(self.gym.get_camera_view_matrix(self.sim, env, cam_handle)))
+
+                    view_mat = np.array(self.gym.get_camera_view_matrix(self.sim, env, cam_handle)).reshape(4, 4)
+                    vinv = np.linalg.inv(view_mat)
                     self.cam_vinvs[-1].append(vinv)
                     self.cam_projs[-1].append(proj)
+                    self.cam_views[-1].append(view_mat)
 
                     # obtain rgb tensor
                     rgb_tensor = self.gym.get_camera_image_gpu_tensor(
@@ -786,6 +794,13 @@ class ObjectGym():
         self.hand_pos = self.rb_states[self.hand_idxs, :3]
         self.hand_rot = self.rb_states[self.hand_idxs, 3:7]
         self.hand_vel = self.rb_states[self.hand_idxs, 7:]
+        if self._log_hand_pose:
+            hand_np = self.hand_pos.detach().cpu().numpy()
+            self.hand_traj.append(hand_np)
+            cam_pt = self._world_to_camera_single(hand_np, *self._hand_cam_indices) \
+                if self.use_cam and self.cam_views else None
+            if cam_pt is not None:
+                self.hand_traj_cam.append(cam_pt)
 
         ### TODO: support different dof tensor shapes in different envs
         self.robot_dof_qpos_qvel = self.dof_states.reshape(self.num_envs,-1,2)[:,:self.franka_num_dofs, :].view(self.num_envs, self.franka_num_dofs, 2)
@@ -910,6 +925,35 @@ class ObjectGym():
 
         
             return points_envs, colors_envs, rgb_envs, depth_envs ,seg_envs, ori_points_envs, ori_colors_envs, pixel2pointid, pointid2pixel
+
+    def start_hand_logging(self, reset=True):
+        if reset:
+            self.hand_traj = []
+            self.hand_traj_cam = []
+        self._log_hand_pose = True
+
+    def stop_hand_logging(self):
+        self._log_hand_pose = False
+
+    def set_hand_log_camera(self, env_idx=0, cam_idx=0):
+        self._hand_cam_indices = (env_idx, cam_idx)
+
+    def _world_to_camera_single(self, hand_positions, env_idx, cam_idx):
+        if not self.cam_views:
+            return None
+        env_idx = min(max(env_idx, 0), len(self.cam_views) - 1)
+        if len(self.cam_views[env_idx]) == 0:
+            return None
+        cam_idx = min(max(cam_idx, 0), len(self.cam_views[env_idx]) - 1)
+        view_mat = self.cam_views[env_idx][cam_idx]
+        if view_mat is None:
+            return None
+        if env_idx >= hand_positions.shape[0]:
+            return None
+        point = hand_positions[env_idx]
+        homo = np.concatenate([point, np.ones(1, dtype=point.dtype)])
+        cam_point = homo @ view_mat.T
+        return cam_point[:3]
 
     def save_render(self, rgb_envs, depth_envs, ori_points_env, ori_colors_env, points, colors, save_dir, save_name = "render", save_pc = False, save_depth = False, save_single = False):
         for env_i in range(len(rgb_envs)):

@@ -37,15 +37,16 @@ from utils import read_yaml_config, prepare_gsam_model
 import torch
 import glob
 import json
+import imageio
 try:
     import open3d as o3d
 except ImportError:
     o3d = None
 from scipy.spatial.transform import Rotation as R
 import os
+import math
 import sys
 import tqdm
-import os
 from isaacgym import gymutil
 from pytorch3d.transforms import matrix_to_quaternion, quaternion_invert
 
@@ -196,8 +197,38 @@ elif args.mode == "run_arti_open":
             [.8, 0, -0.4*gapartnet_obj_min_z_]
         ]
         
-        # init gym
+        # init gym， 保存初始图片
         gym, cfgs = init_gym(cfgs, task_cfg=task_cfg)
+        log_dir = os.path.join(task_root, gapart_id)
+        os.makedirs(log_dir, exist_ok=True)
+        if gym.use_cam:
+            gym.set_hand_log_camera(env_idx=0, cam_idx=0)
+            init_obs = gym.refresh_observation(get_visual_obs=True)
+            points_envs, colors_envs, rgb_envs, depth_envs, seg_envs, ori_points_envs, ori_colors_envs, _, _ = init_obs
+            if len(rgb_envs) > 0 and len(rgb_envs[0]) > 0:
+                init_img_path = os.path.join(log_dir, "initial_rgb.png")
+                imageio.imwrite(init_img_path, rgb_envs[0][0].astype(np.uint8))
+                print(f"Saved initial RGB to {init_img_path}")
+            if ori_points_envs and ori_points_envs[0]:
+                scene_points_world = ori_points_envs[0][0]
+                scene_colors = ori_colors_envs[0][0]
+                ones = np.ones((scene_points_world.shape[0], 1), dtype=scene_points_world.dtype)
+                points_h = np.concatenate([scene_points_world, ones], axis=1)
+                scene_points_cam = (points_h @ gym.cam_views[0][0].T)[:, :3].astype(np.float32)
+                scene_npz = os.path.join(log_dir, "scene_cam.npz")
+                np.savez_compressed(scene_npz, points=scene_points_cam, colors=scene_colors.astype(np.uint8))
+            cam_meta = {
+                "width": gym.cam_w,
+                "height": gym.cam_h,
+                "fx": float(0.5 * gym.cam_w / math.tan(math.radians(cfgs["cam"]["cam_horizontal_fov"]) / 2.0)),
+                "fy": float(0.5 * gym.cam_w / math.tan(math.radians(cfgs["cam"]["cam_horizontal_fov"]) / 2.0) * (gym.cam_h / gym.cam_w)),
+                "cx": float(gym.cam_w / 2.0),
+                "cy": float(gym.cam_h / 2.0),
+                "view_matrix": gym.cam_views[0][0].tolist(),
+                "proj_matrix": np.array(gym.cam_projs[0][0]).reshape(4, 4).tolist()
+            }
+            with open(os.path.join(log_dir, "camera_meta.json"), "w") as f:
+                json.dump(cam_meta, f, indent=2)
 
         # get the gapartnet annotation
         gym.get_gapartnet_anno()
@@ -250,24 +281,29 @@ elif args.mode == "run_arti_open":
         pre_grasp_position = init_position + 0.2 * handle_out_
         for i in range(10): step_num, traj = gym.control_to_pose(
             np.array([*pre_grasp_position,*(rotations[bbox_id].cpu().numpy())]), 
-            close_gripper = False, save_video = True, save_root = None, step_num = 0, use_ik = True)
+            close_gripper = False, save_video = False, save_root = None, step_num = 0, use_ik = True)
         
         # move the object to the grasp position
         for i in range(10): step_num, traj = gym.control_to_pose(
             np.array([*(init_position + (0.2-0.1) * handle_out_),*(rotations[bbox_id].cpu().numpy())]), 
-            close_gripper = False, save_video = True, save_root = None, step_num = 0, use_ik = True)
+            close_gripper = False, save_video = False, save_root = None, step_num = 0, use_ik = True)
         
         # close the gripper
         for i in range(10): gym.move_gripper(
-            close_gripper = True, save_video=True, save_root = None, start_step = step_num)
-        
+            close_gripper = True, save_video=False, save_root = None, start_step = step_num)
+        gym.start_hand_logging(reset=True)
+
         # move the object to the lift position
         for i in range(30): step_num, traj = gym.control_to_pose(
             np.array([*(init_position + (0.1+i*0.01) * handle_out_),*(rotations[bbox_id].cpu().numpy())]), 
-            close_gripper = True, save_video = True, save_root = None, step_num = 0, use_ik = True)
+            close_gripper = True, save_video = False, save_root = None, step_num = 0, use_ik = True)
 
         # run the simulation for more visualization, comment it if you don't need it
         print("Finish the manipulation, run the simulation 1000 steps for more visualization")
+        if gym.hand_traj_cam:
+            traj_path = os.path.join(log_dir, "hand_traj_cam.npy")
+            np.save(traj_path, np.array(gym.hand_traj_cam))
+            print(f"Saved camera-frame hand trajectory to {traj_path}")
         gym.run_steps(pre_steps = 1000, refresh_obs=False, print_step=False)
         
         # clean up for the next object
