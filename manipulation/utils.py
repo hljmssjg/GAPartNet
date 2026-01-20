@@ -14,7 +14,10 @@ sys.path.append("../")
 sys.path.append("../vision")
 # from vision.grounded_sam_demo import prepare_GroundedSAM_for_inference
 
-import open3d as o3d
+try:
+    import open3d as o3d
+except ImportError:
+    o3d = None
 import numpy as np
 
 

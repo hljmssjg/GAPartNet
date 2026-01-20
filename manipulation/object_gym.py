@@ -3,7 +3,10 @@ from isaacgym import gymutil
 from isaacgym import gymtorch
 from isaacgym.torch_utils import *
 import imageio
-import open3d as o3d
+try:
+    import open3d as o3d
+except ImportError:
+    o3d = None
 import cv2
 import math
 import numpy as np

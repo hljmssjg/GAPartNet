@@ -37,7 +37,10 @@ from utils import read_yaml_config, prepare_gsam_model
 import torch
 import glob
 import json
-import open3d as o3d
+try:
+    import open3d as o3d
+except ImportError:
+    o3d = None
 from scipy.spatial.transform import Rotation as R
 import os
 import sys
@@ -247,21 +250,21 @@ elif args.mode == "run_arti_open":
         pre_grasp_position = init_position + 0.2 * handle_out_
         for i in range(10): step_num, traj = gym.control_to_pose(
             np.array([*pre_grasp_position,*(rotations[bbox_id].cpu().numpy())]), 
-            close_gripper = False, save_video = False, save_root = None, step_num = 0, use_ik = True)
+            close_gripper = False, save_video = True, save_root = None, step_num = 0, use_ik = True)
         
         # move the object to the grasp position
         for i in range(10): step_num, traj = gym.control_to_pose(
             np.array([*(init_position + (0.2-0.1) * handle_out_),*(rotations[bbox_id].cpu().numpy())]), 
-            close_gripper = False, save_video = False, save_root = None, step_num = 0, use_ik = True)
+            close_gripper = False, save_video = True, save_root = None, step_num = 0, use_ik = True)
         
         # close the gripper
         for i in range(10): gym.move_gripper(
-            close_gripper = True, save_video=False, save_root = None, start_step = step_num)
+            close_gripper = True, save_video=True, save_root = None, start_step = step_num)
         
         # move the object to the lift position
         for i in range(30): step_num, traj = gym.control_to_pose(
             np.array([*(init_position + (0.1+i*0.01) * handle_out_),*(rotations[bbox_id].cpu().numpy())]), 
-            close_gripper = True, save_video = False, save_root = None, step_num = 0, use_ik = True)
+            close_gripper = True, save_video = True, save_root = None, step_num = 0, use_ik = True)
 
         # run the simulation for more visualization, comment it if you don't need it
         print("Finish the manipulation, run the simulation 1000 steps for more visualization")
