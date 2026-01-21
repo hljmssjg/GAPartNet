@@ -111,7 +111,7 @@ class ObjectGym():
 
         # set torch device
         self.device = self.args.sim_device if self.args.use_gpu_pipeline else 'cpu'
-
+        self.gripper_tip_offset = torch.tensor([0.0, 0.0, 0.11], dtype=torch.float32, device=self.device)
         # configure sim
         sim_params = gymapi.SimParams()
         sim_params.up_axis = gymapi.UP_AXIS_Z
@@ -804,7 +804,9 @@ class ObjectGym():
         self.hand_vel = self.rb_states[self.hand_idxs, 7:]
         self.left_finger_pos = self.rb_states[self.left_finger_idxs, :3]
         self.right_finger_pos = self.rb_states[self.right_finger_idxs, :3]
-        self.fingertip_mid_pos = 0.5 * (self.left_finger_pos + self.right_finger_pos)
+        tip_offset = self.gripper_tip_offset.to(self.hand_pos.device).view(1, 3).expand_as(self.hand_pos)
+        fingertip_center = self.hand_pos + quat_apply(self.hand_rot, tip_offset)
+        self.fingertip_mid_pos = fingertip_center
         if self._log_hand_pose:
             fingertip_np = self.fingertip_mid_pos.detach().cpu().numpy()
             self.hand_traj.append(fingertip_np)

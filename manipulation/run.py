@@ -178,7 +178,7 @@ elif args.mode == "run_arti_open":
     function: init gym and run open demo
     '''
     
-    ROOT = "partnet_mobility_part"
+    ROOT = "gapartnet_example"
     # read all paths
     # we choose one example object to show the demo, change the path
     paths = glob.glob(f"assets/{ROOT}/*/mobility_annotation_gapartnet.urdf")
@@ -237,7 +237,7 @@ elif args.mode == "run_arti_open":
         os.makedirs(log_dir, exist_ok=True)
         if gym.use_cam:
             gym.set_hand_log_camera(env_idx=0, cam_idx=0)
-            # capture_scene_snapshot(gym, log_dir, "initial")
+            capture_scene_snapshot(gym, log_dir, "initial")
             cam_meta = {
                 "width": gym.cam_w,
                 "height": gym.cam_h,
