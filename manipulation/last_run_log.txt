@@ -1,0 +1,56 @@
+Importing module 'gym_38' (/root/autodl-tmp/isaacgym/python/isaacgym/_bindings/linux-x86_64/gym_38.so)
+Setting GYM_USD_PLUG_INFO_PATH to /root/autodl-tmp/isaacgym/python/isaacgym/_bindings/linux-x86_64/usd/plugInfo.json
+PyTorch version 2.0.0+cu118
+Device count 1
+/root/autodl-tmp/isaacgym/python/isaacgym/_bindings/src/gymtorch
+Using /root/.cache/torch_extensions/py38_cu118 as PyTorch extensions root...
+Emitting ninja build file /root/.cache/torch_extensions/py38_cu118/gymtorch/build.ninja...
+Building extension module gymtorch...
+Allowing ninja to set a default number of workers... (overridable by setting the environment variable MAX_JOBS=N)
+ninja: no work to do.
+Loading extension module gymtorch...
+  0%|          | 0/1044 [00:00<?, ?it/s][Warning] [carb.gym.plugin] useGpuPipeline is set, forcing GPU PhysX
+Not connected to PVD
++++ Using GPU PhysX
+Physics Engine: PhysX
+Physics Device: cuda:0
+GPU Pipeline: enabled
+Using VHACD cache directory '/root/.isaacgym/vhacd'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/hand.obj'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/link0.obj'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/link1.obj'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/link2.obj'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/link3.obj'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/link4.obj'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/link5.obj'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/link6.obj'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/link7.obj'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new2_stl/1.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new2_stl/2.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new2_stl/3.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new2_stl/4.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/1.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/10.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/11.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/12.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/13.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/14.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/15.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/16.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/17.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/18.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/19.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/2.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/20.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/21.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/22.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/3.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/4.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/5.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/6.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/7.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/8.stl'
+Found existing convex decomposition for mesh 'assets/urdf/franka_description/meshes/collision/new_stl/9.stl'
+Found existing convex decomposition for mesh 'assets/ycb/011_banana_google_16k/textured.obj'
+Found existing convex decomposition for mesh 'assets/ycb/065-h_cups_google_16k/textured.obj'
+Found existing convex decomposition for mesh 'assets/partnet_mo

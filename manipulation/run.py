@@ -36,6 +36,7 @@ import numpy as np
 from utils import read_yaml_config, prepare_gsam_model
 import torch
 import glob
+import time
 import json
 import imageio
 try:
@@ -49,6 +50,8 @@ import sys
 import tqdm
 from isaacgym import gymutil
 from pytorch3d.transforms import matrix_to_quaternion, quaternion_invert
+import faulthandler
+faulthandler.enable()
 
 sys.path.append(sys.path[-1]+"/gym")
 torch.set_printoptions(precision=4, sci_mode=False)
@@ -99,6 +102,27 @@ def init_gym(cfgs, task_cfg=None):
     gym.save_root = save_root
     
     return gym, cfgs
+
+def capture_scene_snapshot(gym, log_dir, tag):
+    obs = gym.refresh_observation(get_visual_obs=True)
+    _, _, rgb_envs, _, _, ori_points_envs, ori_colors_envs, _, _ = obs
+    if len(rgb_envs) > 0 and len(rgb_envs[0]) > 0:
+        img_path = os.path.join(log_dir, f"{tag}_rgb.png")
+        imageio.imwrite(img_path, rgb_envs[0][0].astype(np.uint8))
+        print(f"Saved {tag} RGB to {img_path}")
+    if ori_points_envs and len(ori_points_envs[0]) > 0:
+        scene_points_world = ori_points_envs[0][0]
+        scene_colors = ori_colors_envs[0][0]
+        ones = np.ones((scene_points_world.shape[0], 1), dtype=scene_points_world.dtype)
+        points_h = np.concatenate([scene_points_world, ones], axis=1)
+        scene_points_cam = (points_h @ gym.cam_views[0][0].T)[:, :3].astype(np.float32)
+        np.savez_compressed(
+            os.path.join(log_dir, f"scene_cam_{tag}.npz"),
+            points=scene_points_cam,
+            colors=scene_colors.astype(np.uint8)
+        )
+    return obs
+
 
 if args.mode == "run_arti_free_control":
     '''
@@ -154,13 +178,23 @@ elif args.mode == "run_arti_open":
     function: init gym and run open demo
     '''
     
-    ROOT = "gapartnet_example"
+    ROOT = "partnet_mobility_part"
     # read all paths
     # we choose one example object to show the demo, change the path
     paths = glob.glob(f"assets/{ROOT}/*/mobility_annotation_gapartnet.urdf")
     for path in tqdm.tqdm(paths, total=len(paths)):
         # get gapart id and anno
         gapart_id = path.split("/")[-2]
+
+        # --- 新增：记录当前正在处理的 ID，方便脚本捕获崩溃 ---
+        with open("current_running_id.txt", "w") as f:
+            f.write(gapart_id)
+        # ------------------------------------------------
+
+        import os
+        if os.path.exists(f"output/{gapart_id}/hand_traj_cam.npy"):
+            continue
+
         gapart_anno_path = "/".join(path.split("/")[:-1]) + "/link_annotation_gapartnet.json"
         gapart_anno = json.load(open(gapart_anno_path, "r"))
         for link_anno in gapart_anno:
@@ -203,20 +237,7 @@ elif args.mode == "run_arti_open":
         os.makedirs(log_dir, exist_ok=True)
         if gym.use_cam:
             gym.set_hand_log_camera(env_idx=0, cam_idx=0)
-            init_obs = gym.refresh_observation(get_visual_obs=True)
-            points_envs, colors_envs, rgb_envs, depth_envs, seg_envs, ori_points_envs, ori_colors_envs, _, _ = init_obs
-            if len(rgb_envs) > 0 and len(rgb_envs[0]) > 0:
-                init_img_path = os.path.join(log_dir, "initial_rgb.png")
-                imageio.imwrite(init_img_path, rgb_envs[0][0].astype(np.uint8))
-                print(f"Saved initial RGB to {init_img_path}")
-            if ori_points_envs and ori_points_envs[0]:
-                scene_points_world = ori_points_envs[0][0]
-                scene_colors = ori_colors_envs[0][0]
-                ones = np.ones((scene_points_world.shape[0], 1), dtype=scene_points_world.dtype)
-                points_h = np.concatenate([scene_points_world, ones], axis=1)
-                scene_points_cam = (points_h @ gym.cam_views[0][0].T)[:, :3].astype(np.float32)
-                scene_npz = os.path.join(log_dir, "scene_cam.npz")
-                np.savez_compressed(scene_npz, points=scene_points_cam, colors=scene_colors.astype(np.uint8))
+            capture_scene_snapshot(gym, log_dir, "initial")
             cam_meta = {
                 "width": gym.cam_w,
                 "height": gym.cam_h,
@@ -292,6 +313,8 @@ elif args.mode == "run_arti_open":
         for i in range(10): gym.move_gripper(
             close_gripper = True, save_video=False, save_root = None, start_step = step_num)
         gym.start_hand_logging(reset=True)
+        if gym.use_cam:
+            capture_scene_snapshot(gym, log_dir, "grasp")
 
         # move the object to the lift position
         for i in range(30): step_num, traj = gym.control_to_pose(
@@ -300,21 +323,32 @@ elif args.mode == "run_arti_open":
 
         # run the simulation for more visualization, comment it if you don't need it
         print("Finish the manipulation, run the simulation 1000 steps for more visualization")
+        if gym.use_cam:
+            capture_scene_snapshot(gym, log_dir, "final")
         if gym.hand_traj_cam:
             traj_path = os.path.join(log_dir, "hand_traj_cam.npy")
             np.save(traj_path, np.array(gym.hand_traj_cam))
             print(f"Saved camera-frame hand trajectory to {traj_path}")
-        gym.run_steps(pre_steps = 1000, refresh_obs=False, print_step=False)
         
         # clean up for the next object
+        print(f"Successfully processed {gapart_id}. Exiting to clear memory...")
+        import os
+        os._exit(0)
+
+
+        time.sleep(0.5) 
         gym.clean_up()
+        time.sleep(0.5) 
         del gym
+        time.sleep(0.5) 
+        torch.cuda.empty_cache()
+        time.sleep(0.5) 
               
 elif args.mode == "run_arti_render":
     '''
     function: init gym and run render code, render the articulated object point cloud
     '''
-    ROOT = "gapartnet_example"
+    ROOT = "partnet_mobility_part"
     # read all paths
     # we choose one example object to show the demo, change the path
     paths = glob.glob(f"assets/{ROOT}/*/mobility_annotation_gapartnet.urdf")

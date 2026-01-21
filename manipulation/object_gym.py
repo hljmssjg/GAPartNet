@@ -497,6 +497,8 @@ class ObjectGym():
         self.envs = []
         self.obj_actor_idxs = []
         self.hand_idxs = []
+        self.left_finger_idxs = []
+        self.right_finger_idxs = []
         self.init_franka_pos_list = []
         self.init_franka_rot_list = []
         self.init_obj_pos_list = []
@@ -567,6 +569,12 @@ class ObjectGym():
             # get global index of hand in rigid body state tensor
             hand_idx = self.gym.find_actor_rigid_body_index(env, franka_handle, "panda_hand", gymapi.DOMAIN_SIM)
             self.hand_idxs.append(hand_idx)
+            left_idx = self.gym.find_actor_rigid_body_index(env, franka_handle, "panda_leftfinger", gymapi.DOMAIN_SIM)
+            right_idx = self.gym.find_actor_rigid_body_index(env, franka_handle, "panda_rightfinger", gymapi.DOMAIN_SIM)
+            self.left_finger_idxs.append(left_idx)
+            self.right_finger_idxs.append(right_idx)
+
+
             
             ### Table
             self.table_handle = self.gym.create_actor(env, self.table_asset, self.table_pose, "table", i, 0, self.table_seg_id)
@@ -794,10 +802,13 @@ class ObjectGym():
         self.hand_pos = self.rb_states[self.hand_idxs, :3]
         self.hand_rot = self.rb_states[self.hand_idxs, 3:7]
         self.hand_vel = self.rb_states[self.hand_idxs, 7:]
+        self.left_finger_pos = self.rb_states[self.left_finger_idxs, :3]
+        self.right_finger_pos = self.rb_states[self.right_finger_idxs, :3]
+        self.fingertip_mid_pos = 0.5 * (self.left_finger_pos + self.right_finger_pos)
         if self._log_hand_pose:
-            hand_np = self.hand_pos.detach().cpu().numpy()
-            self.hand_traj.append(hand_np)
-            cam_pt = self._world_to_camera_single(hand_np, *self._hand_cam_indices) \
+            fingertip_np = self.fingertip_mid_pos.detach().cpu().numpy()
+            self.hand_traj.append(fingertip_np)
+            cam_pt = self._world_to_camera_single(fingertip_np, *self._hand_cam_indices) \
                 if self.use_cam and self.cam_views else None
             if cam_pt is not None:
                 self.hand_traj_cam.append(cam_pt)
