@@ -1,5 +1,5 @@
 #!/bin/bash
-export TQDM_DISABLE=1
+# export TQDM_DISABLE=1
 
 # 创建一个存放坏模型的文件夹
 mkdir -p assets/bad_objects_backup

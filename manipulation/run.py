@@ -237,7 +237,7 @@ elif args.mode == "run_arti_open":
         os.makedirs(log_dir, exist_ok=True)
         if gym.use_cam:
             gym.set_hand_log_camera(env_idx=0, cam_idx=0)
-            capture_scene_snapshot(gym, log_dir, "initial")
+            # capture_scene_snapshot(gym, log_dir, "initial")
             cam_meta = {
                 "width": gym.cam_w,
                 "height": gym.cam_h,
@@ -332,16 +332,14 @@ elif args.mode == "run_arti_open":
         
         # clean up for the next object
         print(f"Successfully processed {gapart_id}. Exiting to clear memory...")
-        import os
-        os._exit(0)
+        # import os
+        # os._exit(0)
 
 
-        time.sleep(0.5) 
+        time.sleep(1.5) 
         gym.clean_up()
         time.sleep(0.5) 
         del gym
-        time.sleep(0.5) 
-        torch.cuda.empty_cache()
         time.sleep(0.5) 
               
 elif args.mode == "run_arti_render":
